@@ -1,25 +1,26 @@
 ﻿# 开机动画图片改名 + 打包工具
 # 拖入图片 → 按拖入顺序改名为 00001.png、00002.png ...
 # 可选打包成 bootanimation.zip(part0 + 可选 part1 + desc.txt)
+# 所有产物都在 output 目录,默认只保留 bootanimation.zip
 # 由 rename_boot_animation.bat 双击调用
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $outputDir = Join-Path $scriptDir 'output'
-$tmpDir = Join-Path $scriptDir 'bootani_tmp'
-$zipPath = Join-Path $scriptDir 'bootanimation.zip'
+$imagesDir = Join-Path $outputDir 'images'
+$tmpDir = Join-Path $outputDir 'bootani_tmp'
+$zipPath = Join-Path $outputDir 'bootanimation.zip'
 
 Write-Host '========================================'
 Write-Host '   开机动画图片改名 + 打包工具'
 Write-Host '========================================'
 
-# 清空上次的 output 和临时目录
-foreach ($d in @($outputDir, $tmpDir)) {
-    if (Test-Path $d) {
-        Remove-Item -Path (Join-Path $d '*') -Force -Recurse -ErrorAction SilentlyContinue
-    } else {
-        New-Item -ItemType Directory -Path $d | Out-Null
-    }
+# 清空上次的 output,重新开始
+if (Test-Path $outputDir) {
+    Remove-Item -Path (Join-Path $outputDir '*') -Force -Recurse -ErrorAction SilentlyContinue
+} else {
+    New-Item -ItemType Directory -Path $outputDir | Out-Null
 }
+New-Item -ItemType Directory -Path $imagesDir | Out-Null
 
 Write-Host '请把要改名的图片文件拖进这个窗口,然后按回车:'
 Write-Host '改名顺序 = 拖入顺序;支持 png/jpg/jpeg/bmp/webp'
@@ -76,13 +77,13 @@ foreach ($f in $files) {
     $i++
 }
 
-# 复制到 output 目录并改名为 00001...
+# 复制到 output\images 并改名为 00001...
 $renamed = @()
 $i = 1
 foreach ($f in $files) {
     $ext = $f.Extension.TrimStart('.')
     $newName = '{0:d5}.{1}' -f $i, $ext
-    $dest = Join-Path $outputDir $newName
+    $dest = Join-Path $imagesDir $newName
     Copy-Item -LiteralPath $f.FullName -Destination $dest
     $renamed += $dest
     Write-Host "已改名: $($f.Name) -> $newName"
@@ -93,7 +94,7 @@ Write-Host "完成,共 $($files.Count) 张,原文件未被修改"
 # 是否打包
 $pack = Read-Host '是否需要打包成开机动画? y/n (直接回车默认 y)'
 if ($pack -match '^[nN]') {
-    Write-Host "未打包,改好的图片在 $outputDir"
+    Write-Host "未打包,改好的图片在 $imagesDir"
     Read-Host '按回车退出' | Out-Null
     exit 0
 }
@@ -133,7 +134,7 @@ if ($ans -match '^[yY]') {
 
 # 组装 part0 / part1 / desc.txt
 New-Item -ItemType Directory -Path (Join-Path $tmpDir 'part0') -Force | Out-Null
-Copy-Item -Path (Join-Path $outputDir '*') -Destination (Join-Path $tmpDir 'part0') -Force
+Copy-Item -Path (Join-Path $imagesDir '*') -Destination (Join-Path $tmpDir 'part0') -Force
 Write-Host "part0 已生成,共 $($files.Count) 张"
 
 $desc = "$w $h $fps`n"
@@ -154,10 +155,35 @@ $descPath = Join-Path $tmpDir 'desc.txt'
 Write-Host 'desc.txt 内容:'
 Write-Host $desc.TrimEnd()
 
-# 打包:store 不压缩(播放器只认不压缩的 png)
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+# 打包:用系统自带 tar(bsdtar)以 STORE 方式打包
+# 播放器只认 STORE 方法的 entry,且路径分隔符必须为 /
+if (-not (Get-Command tar -ErrorAction SilentlyContinue)) {
+    Write-Host '找不到 tar,请确认系统是 Windows 10 1803 及以上版本'
+    Read-Host '按回车退出' | Out-Null
+    exit 1
+}
 if (Test-Path $zipPath) { Remove-Item -Path $zipPath -Force }
-[System.IO.Compression.ZipFile]::CreateFromDirectory($tmpDir, $zipPath, [System.IO.Compression.CompressionLevel]::NoCompression, $false)
+Push-Location $tmpDir
+$tarArgs = @('part0', 'desc.txt')
+if ($usePart1) { $tarArgs += 'part1' }
+& tar -a -c -f $zipPath --options zip:compression=store @tarArgs
+$tarOk = ($LASTEXITCODE -eq 0)
+Pop-Location
+if (-not $tarOk) {
+    Write-Host '打包失败,请检查上面的错误输出'
+    Read-Host '按回车退出' | Out-Null
+    exit 1
+}
 Write-Host "打包完成: $zipPath"
-Write-Host '零件保留在 bootani_tmp,可检查;zip 直接放进项目即可'
+
+# 是否保留图片和零件,默认只留 zip
+$keep = Read-Host '是否保留 output 中的图片和零件? y/n (直接回车默认 n,只留 zip)'
+if ($keep -notmatch '^[yY]') {
+    Remove-Item -Path $imagesDir -Force -Recurse
+    Remove-Item -Path $tmpDir -Force -Recurse
+    Write-Host '已清理,output 中仅保留 bootanimation.zip'
+} else {
+    Write-Host "图片保留在 $imagesDir"
+    Write-Host "零件保留在 $tmpDir"
+}
 Read-Host '按回车退出' | Out-Null
