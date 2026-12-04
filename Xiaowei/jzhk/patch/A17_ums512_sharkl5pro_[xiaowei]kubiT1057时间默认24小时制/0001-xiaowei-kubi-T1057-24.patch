@@ -1,0 +1,41 @@
+From 80f0eb683490b237e8d4751c9fa64ee935168e0f Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@jzhk.com>
+Date: Sun, 20 Sep 2026 20:26:54 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E6=97=B6=E9=97=B4?=
+ =?UTF-8?q?=E9=BB=98=E8=AE=A424=E5=B0=8F=E6=97=B6=E5=88=B6?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../base/packages/SettingsProvider/res/values/defaults.xml     | 1 +
+ .../src/com/android/providers/settings/DatabaseHelper.java     | 3 +++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml b/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+index 201e4125e53..bb61337def2 100755
+--- a/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
++++ b/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+@@ -358,4 +358,5 @@
+ 
+     <integer name="def_show_battery_percent">1</integer>
+     <integer name="double_tap_power_button_gesture_enabled">0</integer>
++    <string name="time_12_24" translatable="false">24</string>
+ </resources>
+diff --git a/SYS/frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/SYS/frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+index 0b8610dcc01..f865cc16188 100755
+--- a/SYS/frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
++++ b/SYS/frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+@@ -2121,6 +2121,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
+             loadBooleanSetting(stmt, Settings.System.SCREEN_BRIGHTNESS_MODE,
+                     R.bool.def_screen_brightness_automatic_mode);
+ 
++            loadStringSetting(stmt, Settings.System.TIME_12_24,
++                    R.string.time_12_24);
++
+             loadBooleanSetting(stmt, Settings.System.ACCELEROMETER_ROTATION,
+                     R.bool.def_accelerometer_rotation);
+ 
+-- 
+2.46.0
+

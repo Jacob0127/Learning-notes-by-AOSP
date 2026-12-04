@@ -1,0 +1,45 @@
+From c46a69ab3fee75cd0148d729f8d19bcb986d2e02 Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@jzhk.com>
+Date: Wed, 30 Sep 2026 15:33:13 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E9=BB=98=E8=AE=A4?=
+ =?UTF-8?q?=E4=BA=AE=E5=BA=A6=E6=94=B9=E4=B8=BA70%?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../base/packages/SettingsProvider/res/values/defaults.xml    | 4 ++--
+ .../SYS/frameworks/base/core/res/res/values/config.xml        | 2 +-
+ 2 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml b/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+index e4318991de4..18f42730775 100644
+--- a/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
++++ b/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+@@ -31,8 +31,8 @@
+     <bool name="def_auto_time">true</bool>
+     <bool name="def_auto_time_zone">true</bool>
+     <bool name="def_accelerometer_rotation">false</bool>
+-    <!-- Default screen brightness, from 0 to 255.  102 is 40%. -->
+-    <integer name="def_screen_brightness">102</integer>
++    <!-- Default screen brightness, from 0 to 255.  172 is 70%. -->
++    <integer name="def_screen_brightness">172</integer>
+     <bool name="def_screen_brightness_automatic_mode">false</bool>
+     <fraction name="def_window_animation_scale">100%</fraction>
+     <fraction name="def_window_transition_scale">100%</fraction>
+diff --git a/jzhk/product/j53_d3ef_t610_hd_800_1280_kubi_t1057/SYS/frameworks/base/core/res/res/values/config.xml b/jzhk/product/j53_d3ef_t610_hd_800_1280_kubi_t1057/SYS/frameworks/base/core/res/res/values/config.xml
+index 1d34a2b1b95..5d3dddb694e 100755
+--- a/jzhk/product/j53_d3ef_t610_hd_800_1280_kubi_t1057/SYS/frameworks/base/core/res/res/values/config.xml
++++ b/jzhk/product/j53_d3ef_t610_hd_800_1280_kubi_t1057/SYS/frameworks/base/core/res/res/values/config.xml
+@@ -1645,7 +1645,7 @@
+ 
+     <!-- Note: This setting is deprecated, please use
+     config_screenBrightnessSettingDefaultFloat instead -->
+-    <integer name="config_screenBrightnessSettingDefault">102</integer>
++    <integer name="config_screenBrightnessSettingDefault">172</integer>
+ 
+     <!-- Maximum screen brightness setting when screen brightness capped in Wear Bedtime mode.
+     The value must be in the range [0, 255]. -->
+-- 
+2.46.0
+

@@ -1,0 +1,155 @@
+From 2a275550fee3a754d5a892a5665051fd405960bb Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@jzhk.com>
+Date: Tue, 22 Sep 2026 14:08:48 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E5=BC=80=E6=9C=BA?=
+ =?UTF-8?q?=E5=90=91=E5=AF=BC=E6=97=A0=E6=93=8D=E4=BD=9C30=E5=88=86?=
+ =?UTF-8?q?=E9=92=9F=EF=BC=8C=E8=87=AA=E5=8A=A8=E5=85=B3=E6=9C=BA?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../server/policy/PhoneWindowManager.java     | 106 ++++++++++++++++++
+ 1 file changed, 106 insertions(+)
+
+diff --git a/SYS/frameworks/base/services/core/java/com/android/server/policy/PhoneWindowManager.java b/SYS/frameworks/base/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index 0810a5a806c..50022e2b273 100755
+--- a/SYS/frameworks/base/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/SYS/frameworks/base/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -281,6 +281,11 @@ import java.util.Set;
+ import java.util.function.Consumer;
+ import java.util.function.Supplier;
+ 
++import android.app.PendingIntent;
++import android.app.AlarmManager;
++import android.os.Build;
++import java.lang.reflect.Method;
++
+ /**
+  * WindowManagerPolicy implementation for the Android phone UI.  This
+  * introduces a new method suffix, Lp, for an internal lock of the
+@@ -739,6 +744,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+ 
+     // Timeout for showing the keyguard after the screen is on, in case no "ready" is received.
+     private int mKeyguardDrawnTimeoutMs = 1000;
++    private ScreenStatusReceiver mScreenStatusReceiver;
++    private ShutDownPhoneReceiver mShutDownPhoneReceiver;
++    private static final String ACTION_TIMEOUT = "com.jzhk.action.ALARM_TIMEOUT";
++    private static final int INTERVAL_TIME = 30*60*1000;
+     // Timeout for showing the keyguard after the device is booted, in case no "ready" is received.
+     private int mKeyguardDrawnTimeoutOnBootMs = 5000;
+ 
+@@ -2606,6 +2615,19 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                     PowerManager.GO_TO_SLEEP_REASON_TIMEOUT);
+         }
+ 
++        if (!isUserSetupComplete()) {
++			Log.d("cylog", "add receiver to detect phone if no action in SetupWizard.");
++			mScreenStatusReceiver = new ScreenStatusReceiver();
++			IntentFilter filterSSR = new IntentFilter();
++			filterSSR.addAction("android.intent.action.SCREEN_ON");
++			filterSSR.addAction("android.intent.action.SCREEN_OFF");
++			mContext.registerReceiver(mScreenStatusReceiver, filterSSR, Context.RECEIVER_EXPORTED);
++			mShutDownPhoneReceiver = new ShutDownPhoneReceiver();
++			IntentFilter filterSDR = new IntentFilter();
++			filterSDR.addAction(ACTION_TIMEOUT);
++			mContext.registerReceiver(mShutDownPhoneReceiver, filterSDR, Context.RECEIVER_EXPORTED);
++		}
++
+         final var transitionListener = new AppTransitionListener(DEFAULT_DISPLAY) {
+ 
+             @Override
+@@ -2647,6 +2669,90 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                                 com.android.internal.R.bool.config_enableInteractiveDoze);
+     }
+ 
++    private class ScreenStatusReceiver extends BroadcastReceiver {
++        @Override
++        public void onReceive(Context context, Intent intent) {
++            if("android.intent.action.SCREEN_OFF".equals(intent.getAction())) {  
++                if (!isUserSetupComplete()) {
++					Log.d("cylog", "Detect screen off in SetupWizard");
++                    startAlarm(context);
++                }
++            } else if("android.intent.action.SCREEN_ON".equals(intent.getAction())) {           
++                if (!isUserSetupComplete()) {
++					Log.d("cylog", "Detect screen on in SetupWizard");
++                    stopAlarm(context);
++                }
++            }
++        }
++    }
++    private boolean isPendingIntentAvailable(Context context, Intent alarmIntent) {
++        PendingIntent pi = PendingIntent.getBroadcast(context, 0,
++            alarmIntent, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
++        return pi != null;
++    }
++    private void startAlarm(Context context) {
++        Intent alarmIntent = new Intent(ACTION_TIMEOUT);
++		if (isPendingIntentAvailable(context, alarmIntent)) {
++			Log.d("cylog", "Alarm pendingIntent is available, return");
++			return;
++		}
++        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0,
++            alarmIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
++        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
++        if(Build.VERSION.SDK_INT >= 23){
++            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + INTERVAL_TIME, pendingIntent);
++        } else if(Build.VERSION.SDK_INT >= 19){
++            alarmManager.setExact(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + INTERVAL_TIME, pendingIntent);
++        } else {
++            alarmManager.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + INTERVAL_TIME, pendingIntent);
++        }
++        Log.d("cylog", "Alarm is Set.");
++    }
++    private void stopAlarm(Context context) {
++        Intent alarmIntent = new Intent(ACTION_TIMEOUT);
++        PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0,
++                alarmIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
++        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
++        try {
++            alarmManager.cancel(pendingIntent);
++            pendingIntent.cancel();
++            pendingIntent = null;
++            Log.d("cylog", "Alarm is Canceled.");
++        } catch (Exception e) {
++            e.printStackTrace();
++            Log.d("cylog", "Alarm is not Canceled: " + e.toString());
++        }
++    }
++    private class ShutDownPhoneReceiver extends BroadcastReceiver {
++        @Override
++        public void onReceive(Context context, Intent intent) {
++            String action = intent.getAction();
++            Log.i("cylog","onReceive action = " + action);
++            if (ACTION_TIMEOUT.equals(action)) {
++                shutDownPhone(context);
++            }
++        }
++    }
++    private void shutDownPhone(Context context) {
++        if (isUserSetupComplete()) {
++            return;
++        }
++        Log.i("cylog", "ShutDown the phone for no action in SetupWizard more than 20 mins");
++        try {
++            Class ServiceManager = Class.forName("android.os.ServiceManager");
++            Method getService = ServiceManager.getMethod("getService", java.lang.String.class);
++            Object oRemoteService = getService.invoke(null, Context.POWER_SERVICE);
++            Class cStub = Class.forName("android.os.IPowerManager$Stub");
++            Method asInterface = cStub.getMethod("asInterface", android.os.IBinder.class);
++            Object oIPowerManager = asInterface.invoke(null, oRemoteService);
++            Method shutdown = oIPowerManager.getClass().getMethod(
++                    "shutdown", boolean.class, java.lang.String.class, boolean.class);
++            shutdown.invoke(oIPowerManager, false, null, true);
++        } catch (Exception e) {
++            Log.e("cylog", e.toString(), e);
++        }
++    }
++
+     /**
+      * Rule for single power key gesture.
+      */
+-- 
+2.46.0
+

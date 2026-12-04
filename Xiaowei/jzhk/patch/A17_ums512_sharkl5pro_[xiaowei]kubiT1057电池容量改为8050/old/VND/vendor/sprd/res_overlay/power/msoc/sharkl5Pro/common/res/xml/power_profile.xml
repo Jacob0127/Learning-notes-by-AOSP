@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+**
+** Copyright 2009, The Android Open Source Project
+**
+** Licensed under the Apache License, Version 2.0 (the "License")
+** you may not use this file except in compliance with the License.
+** You may obtain a copy of the License at
+**
+**     http://www.apache.org/licenses/LICENSE-2.0
+**
+** Unless required by applicable law or agreed to in writing, software
+** distributed under the License is distributed on an "AS IS" BASIS,
+** WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+** See the License for the specific language governing permissions and
+** limitations under the License.
+*/
+-->
+
+<device name="Android">
+  <!-- Most values are the incremental current used by a feature,
+       in mA (measured at nominal voltage).
+       The default values are deliberately incorrect dummy values.
+       OEM's must measure and provide actual values before
+       shipping a device.
+       Example real-world values are given in comments, but they
+       are totally dependent on the platform and can vary
+       significantly, so should be measured on the shipping platform
+       with a power meter. -->
+  <item name="screen.on">84.443</item>  <!-- ~200mA -->
+  <item name="screen.full">272.285</item>  <!-- ~300mA -->
+  <item name="audio">2.83</item> <!-- ~10mA -->
+  <item name="video">178.54</item> <!-- ~50mA -->
+  <item name="camera.flashlight">2310</item> <!-- Avg. power for camera flash, ~160mA -->
+  <item name="camera.avg">393.076</item> <!-- Avg. power use of camera in standard usecases, ~550mA -->
+
+  <!-- Radio related values. For modems without energy reporting support in firmware, use
+       radio.active, radio.scanning, and radio.on. -->
+  <item name="radio.active">220</item> <!-- ~200mA -->
+  <item name="radio.scanning">5.4</item> <!-- cellular radio scanning for signal, ~10mA -->
+
+  <item name="bluetooth.controller.idle">1.505</item>
+  <item name="bluetooth.controller.rx">57.662</item>
+  <item name="bluetooth.controller.tx">63.935</item>
+  <item name="bluetooth.controller.voltage">3300</item>
+
+  <!-- A list of heterogeneous CPU clusters, where the value for each cluster represents the
+       number of CPU cores for that cluster.
+
+       Ex:
+       <array name="cpu.clusters.cores">
+         <value>4</value> // cluster 0 has cpu0, cpu1, cpu2, cpu3
+         <value>2</value> // cluster 1 has cpu4, cpu5
+       </array> -->
+  <array name="cpu.clusters.cores">
+      <value>6</value> <!-- cluster 0 has cpu0 -->
+      <value>2</value>
+  </array>
+
+    <!-- Different CPU speeds for cluster 0 as reported in
+       /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_frequencies.
+
+       There must be one of these for each cluster, labeled:
+       cpu.speeds.cluster0, cpu.speeds.cluster1, etc... -->
+  <array name="cpu.core_speeds.cluster0">
+      <value>614400</value>
+      <value>768000</value>
+      <value>962000</value>
+      <value>1144000</value>
+      <value>1228800</value>
+      <value>1482000</value>
+      <value>1536000</value>
+      <value>1716000</value>
+      <value>1820000</value>
+  </array>
+
+  <array name="cpu.core_speeds.cluster1">
+      <value>1228800</value>
+      <value>1482000</value>
+      <value>1536000</value>
+      <value>1742000</value>
+      <value>1820000</value>
+  </array>
+  <!-- Current at each CPU speed for cluster 0, as per 'cpu.speeds.cluster0'.
+       Like cpu.speeds.cluster0, there must be one of these present for
+       each heterogeneous CPU cluster. -->
+  <array name="cpu.core_power.cluster0">
+      <value>15.138</value>
+      <value>18.95</value>
+      <value>22.7075</value>
+      <value>26.292</value>
+      <value>30.653</value>
+      <value>47.756</value>
+      <value>51.268</value>
+      <value>66.967</value>
+      <value>76.858</value>
+  </array>
+
+  <array name="cpu.core_power.cluster1">
+      <value>103.273</value>
+      <value>164.291</value>
+      <value>180.763</value>
+      <value>251.08</value>
+      <value>286.865</value>
+  </array>
+
+  <!-- Power consumption when CPU is suspended -->
+  <item name="cpu.suspend">2.25</item>
+  <!-- Additional power consumption when CPU is in a kernel idle loop -->
+  <item name="cpu.idle">16.189</item>
+
+  <!-- Additional power consumption by CPU excluding cluster and core when
+       running -->
+  <item name="cpu.active">0</item>
+
+  <!-- Additional power consumption by CPU cluster0 itself when running
+       excluding cores in it -->
+  <item name="cpu.cluster_power.cluster0">6.478</item>
+  <!-- Additional power consumption by CPU cluster1 itself when running
+       excluding cores in it -->
+  <item name="cpu.cluster_power.cluster1">26.141</item>
+
+  <!-- A list of heterogeneous CPU clusters, where the value for each cluster represents the
+       number of CPU cores for that cluster.
+
+       Ex:
+       <array name="cpu.clusters.cores">
+         <value>4</value> // cluster 0 has cpu0, cpu1, cpu2, cpu3
+         <value>2</value> // cluster 1 has cpu4, cpu5
+       </array> -->
+  <array name="cpu.clusters.cores">
+      <value>6</value> <!-- cluster 0 has cpu0 -->
+      <value>2</value>
+  </array>
+
+    <!-- Different CPU speeds for cluster 0 as reported in
+       /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_frequencies.
+
+       There must be one of these for each cluster, labeled:
+       cpu.speeds.cluster0, cpu.speeds.cluster1, etc... -->
+  <array name="cpu.core_speeds.cluster0">
+      <value>614400</value>
+      <value>768000</value>
+      <value>962000</value>
+      <value>1144000</value>
+      <value>1228800</value>
+      <value>1482000</value>
+      <value>1536000</value>
+      <value>1716000</value>
+      <value>1820000</value>
+      <value>2002000</value>
+  </array>
+
+  <array name="cpu.core_speeds.cluster1">
+      <value>1228800</value>
+      <value>1482000</value>
+      <value>1536000</value>
+      <value>1742000</value>
+      <value>1872000</value>
+      <value>2002000</value>
+  </array>
+  <!-- Current at each CPU speed for cluster 0, as per 'cpu.speeds.cluster0'.
+       Like cpu.speeds.cluster0, there must be one of these present for
+       each heterogeneous CPU cluster. -->
+  <array name="cpu.core_power.cluster0">
+      <value>15.138</value>
+      <value>18.95</value>
+      <value>22.7075</value>
+      <value>26.292</value>
+      <value>30.653</value>
+      <value>47.756</value>
+      <value>51.268</value>
+      <value>66.967</value>
+      <value>76.858</value>
+      <value>98.47</value>
+  </array>
+
+  <array name="cpu.core_power.cluster1">
+      <value>103.273</value>
+      <value>164.291</value>
+      <value>180.763</value>
+      <value>251.08</value>
+      <value>304.744</value>
+      <value>369.266</value>
+  </array>
+
+  <!-- Power consumption when CPU is suspended -->
+  <item name="cpu.suspend">2.25</item>
+  <!-- Additional power consumption when CPU is in a kernel idle loop -->
+  <item name="cpu.idle">16.189</item>
+
+  <!-- Additional power consumption by CPU excluding cluster and core when
+       running -->
+  <item name="cpu.active">0</item>
+
+  <!-- Additional power consumption by CPU cluster0 itself when running
+       excluding cores in it -->
+  <item name="cpu.cluster_power.cluster0">6.478</item>
+  <!-- Additional power consumption by CPU cluster1 itself when running
+       excluding cores in it -->
+  <item name="cpu.cluster_power.cluster1">26.141</item>
+
+  <!-- This is the battery capacity in mAh (measured at nominal voltage) -->
+  <item name="battery.capacity">3600</item>
+
+  <!-- Wifi related values. -->
+  <!-- Idle Receive current for wifi radio in mA. 0 by default-->
+  <item name="wifi.controller.idle">1.2</item>
+  <!-- Rx current for wifi radio in mA. 0 by default-->
+  <item name="wifi.controller.rx">124.145</item>
+  <!-- Tx current for wifi radio in mA. 0 by default-->
+  <item name="wifi.controller.tx">213.08</item>
+  <!-- Operating volatage for wifi radio in mV. 0 by default-->
+  <item name="wifi.controller.voltage">3300</item>
+
+  <!-- Cellular modem related values. Default is 0.-->
+  <item name="modem.controller.sleep">0</item>
+  <item name="modem.controller.idle">0.8</item>
+  <item name="modem.controller.rx">90</item>
+  <array name="modem.controller.tx"> <!-- Strength 0 to 4 -->
+    <value>10</value>
+    <value>100</value>
+    <value>180</value>
+    <value>270</value>
+    <value>380</value>
+  </array>
+  <item name="modem.controller.voltage">3700</item>
+
+  <!-- GPS related values. Default is 0.-->
+  <array name="gps.signalqualitybased"> <!-- Strength 0 to 1 -->
+    <value>13.94</value>
+    <value>27.9</value>
+  </array>
+  <item name="gps.voltage">3700</item>
+
+</device>

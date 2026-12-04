@@ -1,0 +1,42 @@
+From 7c0518bd5615d35a3e953e7af936303f68963efd Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@jzhk.com>
+Date: Sun, 20 Sep 2026 20:12:19 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E7=94=B5=E6=B1=A0?=
+ =?UTF-8?q?=E7=94=B5=E9=87=8F=E7=99=BE=E5=88=86=E6=AF=94=E9=BB=98=E8=AE=A4?=
+ =?UTF-8?q?=E6=89=93=E5=BC=80?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../base/packages/SettingsProvider/res/values/defaults.xml      | 2 ++
+ .../src/com/android/providers/settings/DatabaseHelper.java      | 2 ++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml b/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+index 18f42730775..c2eeaa98ae3 100644
+--- a/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
++++ b/SYS/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+@@ -355,4 +355,6 @@
+ 
+     <!-- Default for Settings.Global.AIRPLANE_MODE_SYNC -->
+     <bool name="def_airplane_mode_sync_enabled">true</bool>
++
++    <integer name="def_show_battery_percent">1</integer>
+ </resources>
+diff --git a/SYS/frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/SYS/frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+index 4d781b79c8f..8ea4c412d8a 100644
+--- a/SYS/frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
++++ b/SYS/frameworks/base/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+@@ -2126,6 +2126,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
+ 
+             loadIntegerSetting(stmt, Settings.System.USER_ROTATION, R.integer.def_user_rotation);
+ 
++	    loadIntegerSetting(stmt, Settings.System.SHOW_BATTERY_PERCENT, R.integer.def_show_battery_percent);
++
+             loadDefaultHapticSettings(stmt);
+ 
+             loadBooleanSetting(stmt, Settings.System.NOTIFICATION_LIGHT_PULSE,
+-- 
+2.46.0
+

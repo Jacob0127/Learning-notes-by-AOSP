@@ -1,0 +1,453 @@
+From 517a801b0c60eae5473ef5a84e1f71c9b43698a7 Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@jzhk.com>
+Date: Sun, 20 Sep 2026 20:08:51 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E8=AE=BE=E7=BD=AE-?=
+ =?UTF-8?q?=E6=98=BE=E7=A4=BA=20=E8=87=AA=E5=8A=A8=E9=94=81=E5=B1=8F?=
+ =?UTF-8?q?=E5=A2=9E=E5=8A=A0=E6=B0=B8=E4=B8=8D=E7=81=AD=E5=B1=8F=E9=80=89?=
+ =?UTF-8?q?=E9=A1=B9?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../keyguard/KeyguardViewMediator.java        | 78 +++++++++++++++++++
+ ...NotificationShadeWindowControllerImpl.java | 12 +++
+ .../com/android/server/power/PowerGroup.java  | 35 +++++++++
+ .../server/power/PowerManagerService.java     | 27 ++++++-
+ .../Settings/res/values-zh-rCN/arrays.xml     | 23 ++++++
+ .../Settings/res/values-zh-rCN/strings.xml    |  3 +
+ .../apps/Settings/res/values/arrays.xml       | 31 ++++++++
+ .../apps/Settings/res/values/strings.xml      |  4 +
+ .../ScreenTimeoutPreferenceController.java    | 11 ++-
+ .../display/ScreenTimeoutSettings.java        |  6 +-
+ 10 files changed, 224 insertions(+), 6 deletions(-)
+ mode change 100644 => 100755 SYS/frameworks/base/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java
+ mode change 100644 => 100755 SYS/frameworks/base/services/core/java/com/android/server/power/PowerGroup.java
+
+diff --git a/SYS/frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java b/SYS/frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java
+index b857f233ec8..ad39bd6e369 100755
+--- a/SYS/frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java
++++ b/SYS/frameworks/base/packages/SystemUI/src/com/android/systemui/keyguard/KeyguardViewMediator.java
+@@ -2378,6 +2378,9 @@ public class KeyguardViewMediator implements CoreStartable,
+                         + ", mPowerGestureIntercepted = " + mPowerGestureIntercepted);
+             }
+             notifyStartedWakingUp();
++            if (mShowing && !mKeyguardStateController.isKeyguardGoingAway()) {
++                scheduleKeyguardScreenTimeout();
++            }
+         }
+         mUiEventLogger.logWithInstanceIdAndPosition(
+                 BiometricUnlockController.BiometricUiEvent.STARTED_WAKING_UP,
+@@ -2393,6 +2396,7 @@ public class KeyguardViewMediator implements CoreStartable,
+ 
+     public void onScreenTurnedOff() {
+         mUpdateMonitor.dispatchScreenTurnedOff();
++        cancelKeyguardScreenTimeout();
+     }
+ 
+     private void maybeSendUserPresentBroadcast() {
+@@ -2435,6 +2439,75 @@ public class KeyguardViewMediator implements CoreStartable,
+         }
+     }
+ 
++    /**
++     * Set a screen timeout timer for the lock screen interface
++     */
++    private void scheduleKeyguardScreenTimeout() {
++        cancelKeyguardScreenTimeout();
++        
++        long keyguardTimeout = KEYGUARD_DISPLAY_TIMEOUT_DELAY_DEFAULT;
++        
++        int currentUser = mSelectedUserInteractor.getSelectedUserId();
++        long systemTimeout = mSystemSettings.getIntForUser(SCREEN_OFF_TIMEOUT,
++                KEYGUARD_DISPLAY_TIMEOUT_DELAY_DEFAULT, currentUser);
++        
++        if (systemTimeout > 0 && systemTimeout < Integer.MAX_VALUE) {
++            keyguardTimeout = systemTimeout;
++        }
++        
++        if (DEBUG) {
++            Log.d(TAG, "scheduleKeyguardScreenTimeout: " + keyguardTimeout + "ms");
++        }
++        
++        // Set a timer to turn off the screen after a specified time
++        mKeyguardScreenTimeoutRunnable = new Runnable() {
++            @Override
++            public void run() {
++                synchronized (KeyguardViewMediator.this) {
++                    if (mShowing && mDeviceInteractive && !mKeyguardStateController.isKeyguardGoingAway()) {
++                        // Add a judgment for When there is a call event, do not turn off the screen start
++                        if (isCallActive()) {
++                            scheduleKeyguardScreenTimeout();
++                            return;
++                        }
++                        // Add a judgment for When there is a call event, do not turn off the screen end
++                        if (DEBUG) {
++                            Log.d(TAG, "Keyguard screen timeout reached, going to sleep");
++                        }
++                        PowerManager pm = mContext.getSystemService(PowerManager.class);
++                        if (pm != null) {
++                            pm.goToSleep(mSystemClock.uptimeMillis(), 
++                                    PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, 0);
++                        }
++                    }
++                }
++            }
++        };
++        
++        mHandler.postDelayed(mKeyguardScreenTimeoutRunnable, keyguardTimeout);
++    }
++
++    // Add for a new method to check call status start
++    // checking if there is currently a call event (call state is not IDLE).
++    private boolean isCallActive() {
++        TelephonyManager tm = (TelephonyManager) mContext.getSystemService(Context.TELEPHONY_SERVICE);
++        return tm.getCallState() != TelephonyManager.CALL_STATE_IDLE;
++    }
++    // Add for a new method to check call status end
++
++    /**
++     * Disable the screen timeout timer on the lock screen
++     */
++    private void cancelKeyguardScreenTimeout() {
++        if (mKeyguardScreenTimeoutRunnable != null) {
++            mHandler.removeCallbacks(mKeyguardScreenTimeoutRunnable);
++            mKeyguardScreenTimeoutRunnable = null;
++            if (DEBUG) {
++                Log.d(TAG, "cancelKeyguardScreenTimeout");
++            }
++        }
++    }
++
+     /**
+      * Same semantics as {@link WindowManagerPolicyConstants#enableKeyguard}; provide
+      * a way for external stuff to override normal keyguard behavior.  For instance
+@@ -3103,6 +3176,11 @@ public class KeyguardViewMediator implements CoreStartable,
+         return Looper.myLooper();
+     }
+ 
++    /**
++     * Runnable for keyguard screen timeout
++     */
++    private Runnable mKeyguardScreenTimeoutRunnable;
++
+     /**
+      * This handler will be associated with the policy thread, which will also be the UI thread of
+      * the keyguard.  Since the apis of the policy, and therefore this class, can be called by other
+diff --git a/SYS/frameworks/base/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java b/SYS/frameworks/base/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java
+old mode 100644
+new mode 100755
+index ea74500f70f..ca3906a7b28
+--- a/SYS/frameworks/base/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java
++++ b/SYS/frameworks/base/packages/SystemUI/src/com/android/systemui/shade/NotificationShadeWindowControllerImpl.java
+@@ -102,6 +102,7 @@ import java.util.stream.Collectors;
+ 
+ import javax.inject.Inject;
+ import com.unisoc.systemui.statusbar.phone.NotificationShadeWindowControllerImplEx;
++import android.provider.Settings;
+ 
+ /** Encapsulates all logic for the notification shade window state management. */
+ @SysUISingleton
+@@ -650,6 +651,17 @@ public class NotificationShadeWindowControllerImpl
+             } else if (keyguardShowing) {
+                 timeout = mLockScreenDisplayTimeout;
+             }
++            // Fix for issue: When screen timeout is set to "Never" (0), lockscreen should still auto-off
++            // Check if system screen timeout is set to 0 (never timeout)
++            int systemScreenTimeout = Settings.System.getInt(mContext.getContentResolver(),
++                    Settings.System.SCREEN_OFF_TIMEOUT, -1);
++            if (systemScreenTimeout == 0 && keyguardShowing) {
++                // Even when system screen timeout is "Never", lockscreen should still auto-off
++                // Use the lockscreen display timeout instead of -1 (no timeout)
++                if (timeout == -1) {
++                    timeout = mLockScreenDisplayTimeout;
++                }
++            }
+             // modify for unisoc 2818019
+             UserManager userManager = (UserManager) mContext.getSystemService(Context.USER_SERVICE);
+             if (userManager != null && userManager.isUserSwitcherEnabled() && userManager.canSwitchUsers()){
+diff --git a/SYS/frameworks/base/services/core/java/com/android/server/power/PowerGroup.java b/SYS/frameworks/base/services/core/java/com/android/server/power/PowerGroup.java
+old mode 100644
+new mode 100755
+index b2acd6c35dd..5b1ee42fdbd
+--- a/SYS/frameworks/base/services/core/java/com/android/server/power/PowerGroup.java
++++ b/SYS/frameworks/base/services/core/java/com/android/server/power/PowerGroup.java
+@@ -607,6 +607,41 @@ public class PowerGroup {
+         mDisplayPowerRequest.policy = policy;
+     }
+ 
++    //jzhk add 
++	@VisibleForTesting
++    int getDesiredScreenPolicyLocked(boolean quiescent, boolean dozeAfterScreenOff,
++            boolean bootCompleted, boolean screenBrightnessBoostInProgress,
++            boolean brightWhenDozing) {
++        final int wakefulness = getWakefulnessLocked();
++        final int wakeLockSummary = getWakeLockSummaryLocked();
++        if (wakefulness == WAKEFULNESS_ASLEEP || quiescent) {
++            return DisplayPowerRequest.POLICY_OFF;
++        } else if (wakefulness == WAKEFULNESS_DOZING) {
++            if ((wakeLockSummary & WAKE_LOCK_DOZE) != 0) {
++                return DisplayPowerRequest.POLICY_DOZE;
++            }
++            if (dozeAfterScreenOff) {
++                return DisplayPowerRequest.POLICY_OFF;
++            }
++            if (brightWhenDozing) {
++                return DisplayPowerRequest.POLICY_BRIGHT;
++            }
++            // Fall through and preserve the current screen policy if not configured to
++            // bright when dozing or doze after screen off.  This causes the screen off transition
++            // to be skipped.
++        }
++
++        if ((wakeLockSummary & WAKE_LOCK_SCREEN_BRIGHT) != 0
++                || !bootCompleted
++                || (getUserActivitySummaryLocked() & USER_ACTIVITY_SCREEN_BRIGHT) != 0
++                || screenBrightnessBoostInProgress) {
++            return DisplayPowerRequest.POLICY_BRIGHT;
++        }
++
++        return DisplayPowerRequest.POLICY_DIM;
++    }
++	//jzhk add
++
+     int getPolicyLocked() {
+         return mDisplayPowerRequest.policy;
+     }
+diff --git a/SYS/frameworks/base/services/core/java/com/android/server/power/PowerManagerService.java b/SYS/frameworks/base/services/core/java/com/android/server/power/PowerManagerService.java
+index b1cbb2c62d9..b23b1007e97 100755
+--- a/SYS/frameworks/base/services/core/java/com/android/server/power/PowerManagerService.java
++++ b/SYS/frameworks/base/services/core/java/com/android/server/power/PowerManagerService.java
+@@ -191,6 +191,9 @@ import java.util.Objects;
+ import java.util.Optional;
+ import java.util.concurrent.Executor;
+ 
++import android.hardware.display.DisplayManagerInternal.DisplayPowerRequest;
++import android.util.Log;
++
+ /**
+  * The power manager service is responsible for coordinating power management
+  * functions on the device.
+@@ -418,6 +421,7 @@ public final class PowerManagerService extends SystemService
+     // Do not access directly; always use {@link #setWakefulness} and {@link getWakefulness}.
+     private int mWakefulnessRaw;
+     private boolean mWakefulnessChanging;
++    private boolean mNeverScreenOffSetting;
+ 
+     // True if MSG_SANDMAN has been scheduled.
+     private boolean mSandmanScheduled;
+@@ -1794,6 +1798,10 @@ public final class PowerManagerService extends SystemService
+                 mDreamsActivatedOnlyWhileWirelessChargingConfig ? 1 : 0,
+                 UserHandle.USER_CURRENT) != 0);
+         mScreenTimeoutConstants.updateSettingsLocked(mContext);
++        // jzhk add never screen off start
++        mNeverScreenOffSetting = mScreenTimeoutConstants.getScreenOffTimeoutSettingLocked()
++                == Integer.MAX_VALUE;
++        // jzhk add never screen off end
+         mStayOnWhilePluggedInSetting = Settings.Global.getInt(resolver,
+                 Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
+         mTheaterModeEnabled = Settings.Global.getInt(mContext.getContentResolver(),
+@@ -2714,6 +2722,10 @@ public final class PowerManagerService extends SystemService
+                 mLastGlobalWakeTime = eventTime;
+                 mLastGlobalWakeReason = reason;
+                 mLastGlobalWakeTimeRealtime = mClock.elapsedRealtime();
++                // jzhk add never screen off start
++                mNeverScreenOffSetting = mScreenTimeoutConstants
++                        .getScreenOffTimeoutSettingLocked() == Integer.MAX_VALUE;
++                // jzhk add never screen off end
+                 break;
+ 
+             case WAKEFULNESS_DREAMING:
+@@ -2734,6 +2746,9 @@ public final class PowerManagerService extends SystemService
+                 mLastGlobalSleepTime = eventTime;
+                 mLastGlobalSleepReason = reason;
+                 mLastGlobalSleepTimeRealtime = mClock.elapsedRealtime();
++                // jzhk add never screen off start
++                mNeverScreenOffSetting = false;
++                // jzhk add never screen off end
+                 mDozeStartInProgress = true;
+                 break;
+ 
+@@ -3462,7 +3477,11 @@ public final class PowerManagerService extends SystemService
+                         groupUserActivitySummary = USER_ACTIVITY_SCREEN_BRIGHT;
+                     } else {
+                         groupNextTimeout = lastUserActivityTime + screenOffTimeout;
+-                        if (now < groupNextTimeout) {
++                        if (now < groupNextTimeout
++                                // jzhk add never screen off start
++                                || (powerGroup.getGroupId() == Display.DEFAULT_DISPLAY_GROUP
++                                        && mNeverScreenOffSetting)) {
++                                // jzhk add never screen off end
+                             groupUserActivitySummary = USER_ACTIVITY_SCREEN_DIM;
+                         }
+                     }
+@@ -3895,7 +3914,10 @@ public final class PowerManagerService extends SystemService
+                 || (powerGroup.getWakeLockSummaryLocked() & WAKE_LOCK_STAY_AWAKE) != 0
+                 || (powerGroup.getUserActivitySummaryLocked() & (
+                         USER_ACTIVITY_SCREEN_BRIGHT | USER_ACTIVITY_SCREEN_DIM)) != 0
+-                || mScreenBrightnessBoostInProgress;
++                || mScreenBrightnessBoostInProgress
++                // jzhk add never screen off start
++                || mNeverScreenOffSetting;
++                // jzhk add never screen off end
+     }
+ 
+     /**
+@@ -5410,6 +5432,7 @@ public final class PowerManagerService extends SystemService
+             pw.println("  mStayOn=" + mStayOn);
+             pw.println("  mProximityPositive=" + mProximityPositive);
+             pw.println("  mBootCompleted=" + mBootCompleted);
++            pw.println("  mNeverScreenOffSetting=" + mNeverScreenOffSetting);
+             pw.println("  mSystemReady=" + mSystemReady);
+             synchronized (mEnhancedDischargeTimeLock) {
+                 pw.println("  mEnhancedDischargeTimeElapsed=" + mEnhancedDischargeTimeElapsed);
+diff --git a/SYS/packages/apps/Settings/res/values-zh-rCN/arrays.xml b/SYS/packages/apps/Settings/res/values-zh-rCN/arrays.xml
+index ba3c3659095..c9513d7c73b 100644
+--- a/SYS/packages/apps/Settings/res/values-zh-rCN/arrays.xml
++++ b/SYS/packages/apps/Settings/res/values-zh-rCN/arrays.xml
+@@ -20,6 +20,29 @@
+ 
+ <resources xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
++  <!-- jzhk add never screen off start -->
++  <string-array name="dream_timeout_entries">
++    <item>15 秒</item>
++    <item>30 秒</item>
++    <item>1 分钟</item>
++    <item>2 分钟</item>
++    <item>5 分钟</item>
++    <item>10 分钟</item>
++    <item>30 分钟</item>
++    <item>永不</item>
++  </string-array>
++  <string-array name="dream_timeout_values" translatable="false">
++    <item>15000</item>
++    <item>30000</item>
++    <item>60000</item>
++    <item>120000</item>
++    <item>300000</item>
++    <item>600000</item>
++    <item>1800000</item>
++    <item>2147483647</item>
++  </string-array>
++  <!-- jzhk add never screen off end -->
++
+   <string-array name="screen_timeout_entries">
+     <item msgid="8386012403457852396">"15 秒"</item>
+     <item msgid="4572123773028439079">"30 秒"</item>
+diff --git a/SYS/packages/apps/Settings/res/values-zh-rCN/strings.xml b/SYS/packages/apps/Settings/res/values-zh-rCN/strings.xml
+index 22b7b6ffa10..cf2e47a10c3 100755
+--- a/SYS/packages/apps/Settings/res/values-zh-rCN/strings.xml
++++ b/SYS/packages/apps/Settings/res/values-zh-rCN/strings.xml
+@@ -6235,4 +6235,7 @@
+     <string name="permit_access_hid" msgid="870824396872060949">"允许应用发现人体学接口设备 (HID)"</string>
+     <string name="allow_access_hid_description" msgid="5950783046013896271">"如果您允许访问，恶意应用可能会重新编写人体学接口设备的程序，从而危及您的系统。例如，应用可以在未运行的情况下，模拟键盘或鼠标输入来控制您的系统。请先确保信任应用，再授予访问权限。"</string>
+     <string name="keywords_access_hid" msgid="682455265293135353">"人机交互设备, HID, 访问权限, 设备"</string>
++    <!-- jzhk add never screen off start -->
++    <string name="jzhk_never_turn_off_screen">永不灭屏</string>
++    <!-- jzhk add never screen off end -->
+ </resources>
+diff --git a/SYS/packages/apps/Settings/res/values/arrays.xml b/SYS/packages/apps/Settings/res/values/arrays.xml
+index e8ce91ab5b5..8d26aa4f8fb 100644
+--- a/SYS/packages/apps/Settings/res/values/arrays.xml
++++ b/SYS/packages/apps/Settings/res/values/arrays.xml
+@@ -19,6 +19,37 @@
+ -->
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+     <!-- Display settings.  The delay in inactivity before the screen is turned off. These are shown in a list dialog. -->
++    <!-- jzhk add never screen off start -->
++    <string-array name="dream_timeout_entries">
++        <item>15 seconds</item>
++        <item>30 seconds</item>
++        <item>1 minute</item>
++        <item>2 minutes</item>
++        <item>5 minutes</item>
++        <item>10 minutes</item>
++        <item>30 minutes</item>
++        <item>Never</item>
++    </string-array>
++    <!-- Do not translate. -->
++    <string-array name="dream_timeout_values" translatable="false">
++        <!-- Do not translate. -->
++        <item>15000</item>
++        <!-- Do not translate. -->
++        <item>30000</item>
++        <!-- Do not translate. -->
++        <item>60000</item>
++        <!-- Do not translate. -->
++        <item>120000</item>
++        <!-- Do not translate. -->
++        <item>300000</item>
++        <!-- Do not translate. -->
++        <item>600000</item>
++        <!-- Do not translate. -->
++        <item>1800000</item>
++        <!-- Do not translate. -->
++        <item>2147483647</item>
++    </string-array>
++    <!-- jzhk add never screen off end -->
+     <string-array name="screen_timeout_entries">
+         <item>15 seconds</item>
+         <item>30 seconds</item>
+diff --git a/SYS/packages/apps/Settings/res/values/strings.xml b/SYS/packages/apps/Settings/res/values/strings.xml
+index 41a7eb59a72..8c0a2bd96fc 100755
+--- a/SYS/packages/apps/Settings/res/values/strings.xml
++++ b/SYS/packages/apps/Settings/res/values/strings.xml
+@@ -15594,4 +15594,8 @@
+     <!-- Search keywords for Human interface device access setting -->
+     <string name="keywords_access_hid">hid, human, access, device</string>
+     <!-- Access HID end -->
++
++    <!-- jzhk add never screen off start -->
++    <string name="jzhk_never_turn_off_screen">Never turn off screen</string>
++    <!-- jzhk add never screen off end -->
+ </resources>
+diff --git a/SYS/packages/apps/Settings/src/com/android/settings/display/ScreenTimeoutPreferenceController.java b/SYS/packages/apps/Settings/src/com/android/settings/display/ScreenTimeoutPreferenceController.java
+index c26f9222692..1050ef99a51 100644
+--- a/SYS/packages/apps/Settings/src/com/android/settings/display/ScreenTimeoutPreferenceController.java
++++ b/SYS/packages/apps/Settings/src/com/android/settings/display/ScreenTimeoutPreferenceController.java
+@@ -50,8 +50,10 @@ public class ScreenTimeoutPreferenceController extends BasePreferenceController
+ 
+     public ScreenTimeoutPreferenceController(Context context, String key) {
+         super(context, key);
+-        mTimeoutEntries = context.getResources().getStringArray(R.array.screen_timeout_entries);
+-        mTimeoutValues = context.getResources().getStringArray(R.array.screen_timeout_values);
++        // jzhk add never screen off start
++        mTimeoutEntries = context.getResources().getStringArray(R.array.dream_timeout_entries);
++        mTimeoutValues = context.getResources().getStringArray(R.array.dream_timeout_values);
++        // jzhk add never screen off end
+     }
+ 
+     @Override
+@@ -106,6 +108,11 @@ public class ScreenTimeoutPreferenceController extends BasePreferenceController
+ 
+     private CharSequence getTimeoutSummary(long maxTimeout) {
+         final long currentTimeout = getCurrentScreenTimeout();
++        // jzhk add never screen off start
++        if (currentTimeout == Integer.MAX_VALUE) {
++            return mContext.getString(R.string.jzhk_never_turn_off_screen);
++        }
++        // jzhk add never screen off end
+         final CharSequence description = getTimeoutDescription(currentTimeout, maxTimeout);
+         return description == null ? mContext.getString(
+                 R.string.screen_timeout_summary_not_set) : mContext.getString(
+diff --git a/SYS/packages/apps/Settings/src/com/android/settings/display/ScreenTimeoutSettings.java b/SYS/packages/apps/Settings/src/com/android/settings/display/ScreenTimeoutSettings.java
+index 52cf40afd72..6225b423cfd 100644
+--- a/SYS/packages/apps/Settings/src/com/android/settings/display/ScreenTimeoutSettings.java
++++ b/SYS/packages/apps/Settings/src/com/android/settings/display/ScreenTimeoutSettings.java
+@@ -168,8 +168,10 @@ public class ScreenTimeoutSettings extends RadioButtonPickerFragment
+ 
+     @Override
+     protected List<? extends CandidateInfo> getCandidates() {
+-        mInitialEntries = getResources().getStringArray(R.array.screen_timeout_entries);
+-        mInitialValues = getResources().getStringArray(R.array.screen_timeout_values);
++        // jzhk add never screen off start
++        mInitialEntries = getContext().getResources().getStringArray(R.array.dream_timeout_entries);
++        mInitialValues = getContext().getResources().getStringArray(R.array.dream_timeout_values);
++        // jzhk add never screen off end
+ 
+         final List<CandidateInfo> candidates = new ArrayList<>();
+         final long maxTimeout = getMaxScreenTimeout(getContext());
+-- 
+2.46.0
+

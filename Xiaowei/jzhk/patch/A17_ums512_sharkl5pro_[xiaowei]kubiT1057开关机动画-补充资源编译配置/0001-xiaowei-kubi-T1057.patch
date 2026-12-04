@@ -1,0 +1,275 @@
+From b307010c2526f3c1de33c4794ce8c209411f6e82 Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@jzhk.com>
+Date: Fri, 18 Sep 2026 17:13:22 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E5=BC=80=E5=85=B3?=
+ =?UTF-8?q?=E6=9C=BA=E5=8A=A8=E7=94=BB-=E8=A1=A5=E5=85=85=E8=B5=84?=
+ =?UTF-8?q?=E6=BA=90=E7=BC=96=E8=AF=91=E9=85=8D=E7=BD=AE?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ SYS/build/make/target/product/base_system.mk  |   1 +
+ .../sprd/open-source/res/bootani/boot_res.mk  | 235 ++++++++++++++++++
+ 2 files changed, 236 insertions(+)
+ mode change 100644 => 100755 SYS/build/make/target/product/base_system.mk
+ create mode 100755 SYS/vendor/sprd/open-source/res/bootani/boot_res.mk
+
+diff --git a/SYS/build/make/target/product/base_system.mk b/SYS/build/make/target/product/base_system.mk
+old mode 100644
+new mode 100755
+index e4bf5d59e3b..ecbb9f4e68d
+--- a/SYS/build/make/target/product/base_system.mk
++++ b/SYS/build/make/target/product/base_system.mk
+@@ -660,6 +660,7 @@ ifneq (,$(RELEASE_AISEAL_FRAMEWORK))
+ endif
+ 
+ $(call inherit-product, $(SRC_TARGET_DIR)/product/runtime_libart.mk)
++$(call inherit-product, vendor/sprd/open-source/res/bootani/boot_res.mk)
+ 
+ # Ensure all trunk-stable flags are available.
+ $(call inherit-product, $(SRC_TARGET_DIR)/product/build_variables.mk)
+diff --git a/SYS/vendor/sprd/open-source/res/bootani/boot_res.mk b/SYS/vendor/sprd/open-source/res/bootani/boot_res.mk
+new file mode 100755
+index 00000000000..143299d9c05
+--- /dev/null
++++ b/SYS/vendor/sprd/open-source/res/bootani/boot_res.mk
+@@ -0,0 +1,235 @@
++# Copyright 2013 The Android Open Source Project
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#      http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++LOCAL_PATH:= vendor/sprd/open-source/res/bootani/res
++LOCAL_WALLPAPER_PATH:= vendor/sprd/open-source/res/bootani/wallpapers
++### default  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation.zip ,$(wildcard $(LOCAL_PATH)/bootanimation.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation.zip:$(TARGET_COPY_OUT_SYSTEM)/media/bootanimation.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation.zip:$(TARGET_COPY_OUT_SYSTEM)/media/shutdownanimation.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound.mp3:$(TARGET_COPY_OUT_SYSTEM)/media/bootsound.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound.mp3:$(TARGET_COPY_OUT_SYSTEM)/media/shutdownsound.mp3
++endif
++
++### default  ###
++
++### 2  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation2.zip ,$(wildcard $(LOCAL_PATH)/bootanimation2.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation2.zip:system/media/bootanimation2.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation2.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation2.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation2.zip:system/media/shutdownanimation2.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound2.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound2.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound2.mp3:system/media/bootsound2.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound2.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound2.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound2.mp3:system/media/shutdownsound2.mp3
++endif
++
++### 2  ###
++
++### 3  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation3.zip ,$(wildcard $(LOCAL_PATH)/bootanimation3.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation3.zip:system/media/bootanimation3.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation3.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation3.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation3.zip:system/media/shutdownanimation3.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound3.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound3.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound3.mp3:system/media/bootsound3.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound3.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound3.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound3.mp3:system/media/shutdownsound3.mp3
++endif
++
++### 3  ###
++
++### 4  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation4.zip ,$(wildcard $(LOCAL_PATH)/bootanimation4.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation4.zip:system/media/bootanimation4.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation4.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation4.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation4.zip:system/media/shutdownanimation4.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound4.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound4.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound4.mp3:system/media/bootsound4.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound4.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound4.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound4.mp3:system/media/shutdownsound4.mp3
++endif
++
++### 4  ###
++
++### 5  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation5.zip ,$(wildcard $(LOCAL_PATH)/bootanimation5.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation5.zip:system/media/bootanimation5.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation5.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation5.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation5.zip:system/media/shutdownanimation5.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound5.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound5.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound5.mp3:system/media/bootsound5.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound5.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound5.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound5.mp3:system/media/shutdownsound5.mp3
++endif
++
++### 5  ###
++
++### 6  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation6.zip ,$(wildcard $(LOCAL_PATH)/bootanimation6.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation6.zip:system/media/bootanimation6.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation6.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation6.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation6.zip:system/media/shutdownanimation6.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound6.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound6.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound6.mp3:system/media/bootsound6.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound6.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound6.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound6.mp3:system/media/shutdownsound6.mp3
++endif
++
++### 6  ###
++
++
++### 7  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation7.zip ,$(wildcard $(LOCAL_PATH)/bootanimation7.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation7.zip:system/media/bootanimation7.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation7.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation7.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation7.zip:system/media/shutdownanimation7.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound7.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound7.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound7.mp3:system/media/bootsound7.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound7.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound7.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound7.mp3:system/media/shutdownsound7.mp3
++endif
++
++### 7  ###
++
++
++### 8  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation8.zip ,$(wildcard $(LOCAL_PATH)/bootanimation8.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation8.zip:system/media/bootanimation8.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation8.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation8.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation8.zip:system/media/shutdownanimation8.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound8.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound8.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound8.mp3:system/media/bootsound8.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound8.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound8.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound8.mp3:system/media/shutdownsound8.mp3
++endif
++
++### 8  ###
++
++### 9  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation9.zip ,$(wildcard $(LOCAL_PATH)/bootanimation9.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation9.zip:system/media/bootanimation9.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation9.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation9.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation9.zip:system/media/shutdownanimation9.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound9.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound9.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound9.mp3:system/media/bootsound9.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound9.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound9.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound9.mp3:system/media/shutdownsound9.mp3
++endif
++
++### 9  ###
++
++
++### 10  ###
++
++ifeq ($(LOCAL_PATH)/bootanimation10.zip ,$(wildcard $(LOCAL_PATH)/bootanimation10.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootanimation10.zip:system/media/bootanimation10.zip
++endif
++ifeq ($(LOCAL_PATH)/shutdownanimation10.zip ,$(wildcard $(LOCAL_PATH)/shutdownanimation10.zip))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownanimation10.zip:system/media/shutdownanimation10.zip
++endif
++ifeq ($(LOCAL_PATH)/bootsound10.mp3 ,$(wildcard $(LOCAL_PATH)/bootsound10.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/bootsound10.mp3:system/media/bootsound10.mp3
++endif
++ifeq ($(LOCAL_PATH)/shutdownsound10.mp3 ,$(wildcard $(LOCAL_PATH)/shutdownsound10.mp3))
++PRODUCT_COPY_FILES +=   \
++	$(LOCAL_PATH)/shutdownsound10.mp3:system/media/shutdownsound10.mp3
++endif
++
++### 10  ###
++
++###copy wallpaper###
++ifeq ($(LOCAL_WALLPAPER_PATH),$(wildcard $(LOCAL_WALLPAPER_PATH)))
++PRODUCT_COPY_FILES += \
++	$(call find-copy-subdir-files,*,$(LOCAL_WALLPAPER_PATH),system/ibingo/wallpapers)
++endif
++###copy wallpaper###
+-- 
+2.46.0
+

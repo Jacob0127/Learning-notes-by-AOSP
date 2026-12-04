@@ -1,0 +1,29 @@
+From 53d9010026411f4473731aafad8a30f5583195b2 Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@jzhk.com>
+Date: Wed, 30 Sep 2026 15:49:10 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20user=E7=89=88?=
+ =?UTF-8?q?=E6=9C=AC=E8=B7=B3=E8=BF=87=E5=BC=80=E6=9C=BA=E5=90=91=E5=AF=BC?=
+ =?UTF-8?q?=E5=B1=9E=E6=80=A7=E8=AE=BE=E7=BD=AE?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ SYS/vendor/partner_gms/tablet/products/gms_tablet.mk | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/SYS/vendor/partner_gms/tablet/products/gms_tablet.mk b/SYS/vendor/partner_gms/tablet/products/gms_tablet.mk
+index 3db88e65bc4..abde05db58c 100755
+--- a/SYS/vendor/partner_gms/tablet/products/gms_tablet.mk
++++ b/SYS/vendor/partner_gms/tablet/products/gms_tablet.mk
+@@ -58,6 +58,7 @@ include $(ANDROID_PARTNER_GMS_HOME)/products/gms_package_version.mk
+ 
+ PRODUCT_PRODUCT_PROPERTIES += \
+     ro.setupwizard.rotation_locked=false \
++    ro.setupwizard.enable_bypass=true \
+     ro.base_build=noah \
+     ro.com.google.acsa=true \
+     ro.com.google.gmsversion=$(GMS_PACKAGE_VERSION_ID)
+-- 
+2.46.0
+

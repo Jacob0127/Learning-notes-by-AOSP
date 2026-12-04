@@ -1,0 +1,212 @@
+From 906612fcefea90f3c5b1676e313c7947a554a570 Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@jzhk.com>
+Date: Tue, 22 Sep 2026 14:16:09 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E6=B7=BB=E5=8A=A0?=
+ =?UTF-8?q?=E7=9C=81=E7=94=B5=E7=99=BD=E5=90=8D=E5=8D=95?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../android/server/DeviceIdleController.java  | 87 +++++++++++++++++++
+ SYS/frameworks/base/data/etc/platform.xml     |  2 +
+ .../backup/UserBackupManagerService.java      | 47 ++++++++++
+ 3 files changed, 136 insertions(+)
+ mode change 100644 => 100755 SYS/frameworks/base/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
+ mode change 100644 => 100755 SYS/frameworks/base/services/backup/java/com/android/server/backup/UserBackupManagerService.java
+
+diff --git a/SYS/frameworks/base/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java b/SYS/frameworks/base/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
+old mode 100644
+new mode 100755
+index 69b0d81130a..84445d8bf25
+--- a/SYS/frameworks/base/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
++++ b/SYS/frameworks/base/apex/jobscheduler/service/java/com/android/server/DeviceIdleController.java
+@@ -724,6 +724,86 @@ public class DeviceIdleController extends SystemService
+                         }
+                     }
+                 } break;
++                case Intent.ACTION_PACKAGE_ADDED: {
++                    if (SystemProperties.getInt("persist.log.tag.runui", 0) == 0) {
++                        android.util.Log.d("Shiro", "DeviceIdleController ACTION_PACKAGE_ADDED");
++                        if (!intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) {
++                            Uri data = intent.getData();
++                            String[] WHITE_LIST_PACKAGES = {
++                                "com.cq.webmail",
++                                "com.yahoo.mobile.client.android.mail",
++                                "com.microsoft.windowsintune.companyportal",
++                                "com.skype.raider",
++                                "com.imo.android.imoim",
++                                "com.viber.voip",
++                                "com.google.android.deskclock",
++                                "com.discord",
++                                "com.twitter.android",
++                                "com.ss.android.ugc.trill",
++                                "ip.naver.line.android",
++                                "rg.thoughtcrime.securesms",
++                                "com.whatsapp.w4b",
++                                "com.enflick.android.TextNow",
++                                "com.reddit.frontpage",
++                                "com.facebook.lite",
++                                "com.zhiliaoapp.musically",
++                                "com.instagram.android",
++                                "com.facebook.katana",
++                                "com.whatsapp",
++                                "com.snapchat.android",
++                                "org.telegram.messenger",
++                                "com.facebook.orca",
++                                "com.discord",
++                                "com.twitter.android",
++                                "com.tencent.mobilegg",
++                                "com.tencent.mm",
++                                "com.ss.android.lark",
++                                "com.alibaba.android.rimet",
++                                "kik.android",
++                                "com.kuraakani.nimbuzz",
++                                "com.vk.im",
++                                "de.telekom.android.customercente",
++                                "sg.bigo.live",
++                                "com.kakao.talk",
++                                "com.viber.volp",
++                                "com.skype.raider",
++                                "com.instagram.lite",
++                                "com.zhiliaoapp.musically.go",
++                                "app.source.getcontact",
++                                "com.amazon.mp3",
++                                "com.instagram.barcelona",
++                                "org.thoughtcrime.securesms"
++                            };
++                            String whiteListPackageName;
++                            if (data != null && (whiteListPackageName = data.getSchemeSpecificPart()) != null) {
++                                android.util.Log.e("Shiro",
++                                    "DeviceIdleController whiteListPackageName = " + whiteListPackageName);
++                                for (String packageName : WHITE_LIST_PACKAGES) {
++                                    if (packageName.equals(whiteListPackageName)) {
++                                        android.util.Log.e("Shiro",
++                                            "DeviceIdleController match package = " + whiteListPackageName);
++                                    } else {
++                                        break;
++                                    }
++                                }
++                                PackageManager pm = getContext().getPackageManager();
++                                try {
++                                    ApplicationInfo ai = pm.getApplicationInfo(whiteListPackageName,
++                                            PackageManager.MATCH_ANY_USER);
++                                    mPowerSaveWhitelistUserApps.put(ai.packageName,
++                                            UserHandle.getAppId(ai.uid));
++                                } catch (PackageManager.NameNotFoundException e) {
++                                    android.util.Log.e("Shiro",
++                                            "DeviceIdleController PackageManager.NameNotFoundException");
++                                }
++                            }
++                            int userId = UserHandle.USER_SYSTEM;
++                            updateWhitelistAppIdsLocked();
++                            reportPowerSaveWhitelistChangedLocked();
++                            reportTempWhitelistChangedLocked(userId, true);
++                        }
++                    }
++                } break;
+             }
+         }
+     };
+@@ -2868,6 +2948,13 @@ public class DeviceIdleController extends SystemService
+                 filter.addDataScheme("package");
+                 getContext().registerReceiver(mReceiver, filter);
+ 
++                if (SystemProperties.getInt("persist.log.tag.runui", 0) == 0) {
++                    filter = new IntentFilter();
++                    filter.addAction(Intent.ACTION_PACKAGE_ADDED);
++                    filter.addDataScheme("package");
++                    getContext().registerReceiver(mReceiver, filter);
++                }
++
+                 filter = new IntentFilter();
+                 filter.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
+                 getContext().registerReceiver(mReceiver, filter);
+diff --git a/SYS/frameworks/base/data/etc/platform.xml b/SYS/frameworks/base/data/etc/platform.xml
+index dfe5a8459a5..8c66207ba62 100755
+--- a/SYS/frameworks/base/data/etc/platform.xml
++++ b/SYS/frameworks/base/data/etc/platform.xml
+@@ -424,4 +424,6 @@
+     <allow-in-data-usage-save package="com.android.devicelockcontroller" />
+ 
+     <allow-in-power-save package="com.sprd.engineerinternal" />
++
++    <allow-in-power-save package="com.google.android.deskclock" />
+ </permissions>
+diff --git a/SYS/frameworks/base/services/backup/java/com/android/server/backup/UserBackupManagerService.java b/SYS/frameworks/base/services/backup/java/com/android/server/backup/UserBackupManagerService.java
+old mode 100644
+new mode 100755
+index 18534563598..aa7a82b212f
+--- a/SYS/frameworks/base/services/backup/java/com/android/server/backup/UserBackupManagerService.java
++++ b/SYS/frameworks/base/services/backup/java/com/android/server/backup/UserBackupManagerService.java
+@@ -176,6 +176,10 @@ import java.util.concurrent.CountDownLatch;
+ import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.function.IntConsumer;
+ 
++import android.app.AppOpsManager;
++import android.os.ServiceManager;
++import android.os.IDeviceIdleController;
++
+ /** System service that performs backup/restore operations. */
+ public class UserBackupManagerService {
+     // Persistently track the need to do a full init.
+@@ -3832,6 +3836,20 @@ public class UserBackupManagerService {
+                 /* can't happen */
+             }
+         }
++        android.util.Log.d("rmyzx","1111packageName="+packageName);
++        if (packageName!=null&&isWhitelist(packageName)) {
++            try {
++                android.util.Log.d("rmyzx","222packageName="+packageName);
++                AppOpsManager mAppOpsManager = (AppOpsManager) mContext.getSystemService(Context.APP_OPS_SERVICE);
++                // Control whether app could run in the background if it is pre O app
++                mAppOpsManager.setMode(AppOpsManager.OP_RUN_IN_BACKGROUND, getPackageUid(packageName), packageName,  AppOpsManager.MODE_ALLOWED);
++                IDeviceIdleController mIDeviceIdleController = IDeviceIdleController.Stub.asInterface(ServiceManager.getService("deviceidle"));
++                mIDeviceIdleController.addPowerSaveWhitelistApp(packageName);
++                // mPowerAllowListBackend.addApp(packageName);
++            } catch (Exception e) {
++                android.util.Log.d("rmyzx","222packageName=e="+e.toString());
++            }
++        }
+     }
+ 
+     private PackageInfo getPackageInfoForBMMLogging(String packageName) {
+@@ -3841,6 +3859,35 @@ public class UserBackupManagerService {
+         return packageInfo;
+     }
+ 
++    /** {@hide} */
++    public boolean isWhitelist(String packageName) {
++        for(int i=0;i<FILTER_CLASS_NAMES.length;i++){
++            if(FILTER_CLASS_NAMES[i].equals(packageName)){
++                return true;
++            }
++        }
++        return false;
++    }
++
++    public static final int UID_NULL = -1;
++    String[] FILTER_CLASS_NAMES = {
++        "com.zhiiliaoapp.musically","com.instagram.android","com.facebook.katana","com.whatsapp","com.snapchat.android","org.telegram.messenger","com.facebook.orca","com.discord",
++        "com.twitter.android","com.tencent.mobileqq","com.tencent.mm","com.ss.android.lark","com.alibaba.android.rimet","kik.android","com.kuraakani.nimbuzz","com.vk.im","de.telekom.android.customercenter",
++        "sg.bogo.live","com.kakao.talk","com.viber.voip","com.skype.raider","com.instagram.lite","com.zhiiliaoapp.musically.go","app.source.getcontact","com.amazom.mp3","com.instagram.barcelona","com.facebook.lite",
++        "com.reddit.frontpage","com.enflick.android.TextNow","com.whatsapp.w4b","org.thoughtcrime.securesms","jp.naver.line.android","com.microsoft.office.outlook"
++        ,"com.immomo.momo","de.gmx.mobile.android.mail","com.facebook.pages.app","park.yahoo.sign.in.app","com.cq.webmail","com.yahoo.mobile.client.android.mail"
++        ,"com.microsoft.windowsintune.companyportal","com.imo.android.imoim","com.google.android.deskclock"
++    };
++
++    /** {@hide} */
++    public int getPackageUid(String packageName) {
++        try {
++            return packageName == null ? UID_NULL : mPackageManager.getPackageUid(packageName,PackageManager.GET_META_DATA);
++        } catch (PackageManager.NameNotFoundException e) {
++            return UID_NULL;
++        }
++    }
++
+     /** Hand off a restore session. */
+     public IRestoreSession beginRestoreSession(String packageName, String transport) {
+         Slog.d(
+-- 
+2.46.0
+
