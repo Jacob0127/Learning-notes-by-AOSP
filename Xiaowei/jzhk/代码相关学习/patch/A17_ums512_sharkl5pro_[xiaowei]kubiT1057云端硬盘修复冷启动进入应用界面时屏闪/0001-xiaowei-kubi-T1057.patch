@@ -1,0 +1,60 @@
+From 7d5d642b30488fcb88b3258b36290dd7ee6ed2eb Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@hoe-mobile.com>
+Date: Sat, 5 Dec 2026 17:17:28 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E4=BA=91=E7=AB=AF?=
+ =?UTF-8?q?=E7=A1=AC=E7=9B=98=20=E4=BF=AE=E5=A4=8D=E5=86=B7=E5=90=AF?=
+ =?UTF-8?q?=E5=8A=A8=E8=BF=9B=E5=85=A5=E5=BA=94=E7=94=A8=E7=95=8C=E9=9D=A2?=
+ =?UTF-8?q?=E6=97=B6=E5=B1=8F=E9=97=AA?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../android/wm/shell/transition/DefaultTransitionHandler.java | 3 ++-
+ SYS/frameworks/base/libs/hostgraphics/include/gui/Surface.h   | 4 ++++
+ .../frameworks/base/libs/WindowManager/Shell/Android.bp       | 1 +
+ 3 files changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/SYS/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java b/SYS/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java
+index 27f0a733235..e0082e54143 100755
+--- a/SYS/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java
++++ b/SYS/frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/transition/DefaultTransitionHandler.java
+@@ -1079,7 +1079,8 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
+         } else if (type == TRANSIT_RELAUNCH) {
+             a = mTransitionAnimation.createRelaunchAnimation(endBounds, mInsets, endBounds);
+         } else if (overrideType == ANIM_CUSTOM
+-                && (!isTask || options.getOverrideTaskTransition())) {
++                && (!isTask || options.getOverrideTaskTransition())
++                && (changeFlags & FLAG_STARTING_WINDOW_TRANSFER_RECIPIENT) == 0) {
+             a = mTransitionAnimation.loadAnimationRes(options.getPackageName(), enter
+                     ? options.getEnterResId() : options.getExitResId(), userId);
+         } else if (overrideType == ANIM_OPEN_CROSS_PROFILE_APPS && enter) {
+diff --git a/SYS/frameworks/base/libs/hostgraphics/include/gui/Surface.h b/SYS/frameworks/base/libs/hostgraphics/include/gui/Surface.h
+index e268ce6ca76..ba620f0014b 100644
+--- a/SYS/frameworks/base/libs/hostgraphics/include/gui/Surface.h
++++ b/SYS/frameworks/base/libs/hostgraphics/include/gui/Surface.h
+@@ -85,6 +85,10 @@ public:
+         return 0;
+     }
+ 
++    virtual int setMaxDequeuedBufferCount(int maxDequeuedBuffers) {
++        return 0;
++    }
++
+ protected:
+     virtual ~Surface() {}
+ 
+diff --git a/SYS/vendor/sprd/ex-interface/frameworks/base/libs/WindowManager/Shell/Android.bp b/SYS/vendor/sprd/ex-interface/frameworks/base/libs/WindowManager/Shell/Android.bp
+index 8d3e2f1b597..fb53dabf784 100644
+--- a/SYS/vendor/sprd/ex-interface/frameworks/base/libs/WindowManager/Shell/Android.bp
++++ b/SYS/vendor/sprd/ex-interface/frameworks/base/libs/WindowManager/Shell/Android.bp
+@@ -15,5 +15,6 @@ props_plugin {
+ 
+      pluginFor: [
+          "android_library:WindowManager-Shell",
++         "android_library:WindowManager-Shell-untransformed",
+      ],
+ }
+-- 
+2.46.0
+

@@ -1,0 +1,42 @@
+From a34d3f36f28925eb31930239f65c393545cfcd5b Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@jzhk.com>
+Date: Sat, 5 Dec 2026 14:01:12 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E8=B0=83=E6=95=B4DP?=
+ =?UTF-8?q?U=E9=98=B2=E7=81=AB=E5=A2=99=E9=80=80=E5=87=BA=E9=A1=BA?=
+ =?UTF-8?q?=E5=BA=8F=E4=BF=AE=E5=A4=8DL1=E8=A7=86=E9=A2=91=E9=80=80?=
+ =?UTF-8?q?=E5=87=BA=E9=97=AA=E5=B1=8F?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../unisoc-ext-modules/display/src/dpu/dpu_r4p0.c           | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/KERNEL/kernel6.18/unisoc-ext-modules/display/src/dpu/dpu_r4p0.c b/KERNEL/kernel6.18/unisoc-ext-modules/display/src/dpu/dpu_r4p0.c
+index c30f9fc32e8..67fefb7d5bc 100755
+--- a/KERNEL/kernel6.18/unisoc-ext-modules/display/src/dpu/dpu_r4p0.c
++++ b/KERNEL/kernel6.18/unisoc-ext-modules/display/src/dpu/dpu_r4p0.c
+@@ -1769,9 +1769,6 @@ static void dpu_flip(struct dpu_context *ctx, struct sprd_plane planes[], u8 cou
+ 
+ 	dpu_cm_set(ctx, CM_CTM);
+ 
+-	if (dpu_secure_detect(ctx, false, secure_en))
+-		pr_err("dpu switch non secure failed!\n");
+-
+ 	/* update trigger and wait */
+ 	if (ctx->if_type == SPRD_DPU_IF_DPI) {
+ 		if (!ctx->stopped) {
+@@ -1786,6 +1783,9 @@ static void dpu_flip(struct dpu_context *ctx, struct sprd_plane planes[], u8 cou
+ 		ctx->stopped = false;
+ 	}
+ 
++	if (dpu_secure_detect(ctx, false, secure_en))
++		pr_err("dpu switch non secure failed!\n");
++
+ 	/*
+ 	 * If the following interrupt was disabled in isr,
+ 	 * re-enable it.
+-- 
+2.46.0
+

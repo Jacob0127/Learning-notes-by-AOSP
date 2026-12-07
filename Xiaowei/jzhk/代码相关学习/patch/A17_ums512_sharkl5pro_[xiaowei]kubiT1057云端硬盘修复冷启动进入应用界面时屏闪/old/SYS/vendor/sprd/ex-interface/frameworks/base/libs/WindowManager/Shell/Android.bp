@@ -1,0 +1,19 @@
+filegroup {
+     name: "wm-shell-unisoc-interface-srcs",
+     srcs: [
+         "src/com/android/wm/shell/**/*.java",
+         "src/com/android/wm/shell/**/*.aidl",
+         "src/com/android/wm/shell/**/*.kt",
+     ],
+}
+
+props_plugin {
+     name: "wm-shell-unisoc-interface-srcs-plugin",
+     srcs: [
+         ":wm-shell-unisoc-interface-srcs{srcs}",
+     ],
+
+     pluginFor: [
+         "android_library:WindowManager-Shell",
+     ],
+}

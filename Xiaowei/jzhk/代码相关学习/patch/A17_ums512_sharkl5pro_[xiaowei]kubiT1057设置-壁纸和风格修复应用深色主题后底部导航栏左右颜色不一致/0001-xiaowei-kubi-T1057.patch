@@ -1,0 +1,126 @@
+From f35bcc3c880b680c2bc2555efc8d082f5760119f Mon Sep 17 00:00:00 2001
+From: xiaowei <xiaowei@hoe-mobile.com>
+Date: Sat, 5 Dec 2026 15:58:33 +0800
+Subject: [PATCH] =?UTF-8?q?<xiaowei>=20kubi=20T1057=20=E8=AE=BE=E7=BD=AE-?=
+ =?UTF-8?q?=E5=A3=81=E7=BA=B8=E5=92=8C=E9=A3=8E=E6=A0=BC=20=E4=BF=AE?=
+ =?UTF-8?q?=E5=A4=8D=E5=BA=94=E7=94=A8=E6=B7=B1=E8=89=B2=E4=B8=BB=E9=A2=98?=
+ =?UTF-8?q?=E5=90=8E=E5=BA=95=E9=83=A8=E5=AF=BC=E8=88=AA=E6=A0=8F=E5=B7=A6?=
+ =?UTF-8?q?=E5=8F=B3=E9=A2=9C=E8=89=B2=E4=B8=8D=E4=B8=80=E8=87=B4?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .../android/settings/ThemeSwitchFreeze.java   | 21 +++++++-------
+ .../ui/CustomizationPickerActivity.kt         | 28 +++++++++++++++++++
+ 2 files changed, 38 insertions(+), 11 deletions(-)
+
+diff --git a/SYS/packages/apps/Settings/src/com/android/settings/ThemeSwitchFreeze.java b/SYS/packages/apps/Settings/src/com/android/settings/ThemeSwitchFreeze.java
+index 9f7213f31db..1e3c5d3bc73 100644
+--- a/SYS/packages/apps/Settings/src/com/android/settings/ThemeSwitchFreeze.java
++++ b/SYS/packages/apps/Settings/src/com/android/settings/ThemeSwitchFreeze.java
+@@ -15,8 +15,8 @@ import java.util.ArrayList;
+ 
+ //jzhk re-apply theme without recreating activity on ui mode change start
+ public final class ThemeSwitchFreeze {
+-    private static final long SOLO_HOLD_MS = 600;
+-    private static final long MAX_HOLD_MS = 1800;
++    private static final long SOLO_HOLD_MS = 300;
++    private static final long MAX_HOLD_MS = 800;
+ 
+     private static final ArrayList<Entry> sEntries = new ArrayList<>();
+     private static final Handler sHandler = new Handler(Looper.getMainLooper());
+@@ -39,7 +39,8 @@ public final class ThemeSwitchFreeze {
+ 
+     public static void hold(Activity activity) {
+         final View decor = activity.getWindow().getDecorView();
+-        if (decor.getWidth() <= 0 || decor.getHeight() <= 0) {
++        if (decor.getWidth() <= 0 || decor.getHeight() <= 0
++                || decor.getWindowVisibility() != View.VISIBLE) {
+             return;
+         }
+         final Bitmap snapshot = capture(decor);
+@@ -81,13 +82,11 @@ public final class ThemeSwitchFreeze {
+                 if (decor.getViewTreeObserver().isAlive()) {
+                     decor.getViewTreeObserver().removeOnPreDrawListener(this);
+                 }
+-                decor.post(() -> {
+-                    if (!sEntries.contains(entry)) {
+-                        return;
+-                    }
+-                    entry.drawn = true;
+-                    releaseIfDrawn();
+-                });
++                if (!sEntries.contains(entry)) {
++                    return true;
++                }
++                entry.drawn = true;
++                releaseIfDrawn();
+                 return true;
+             }
+         });
+@@ -95,7 +94,7 @@ public final class ThemeSwitchFreeze {
+ 
+     private static void releaseIfDrawn() {
+         for (Entry entry : sEntries) {
+-            if (!entry.drawn) {
++            if (!entry.drawn && entry.decor.getWindowVisibility() == View.VISIBLE) {
+                 return;
+             }
+         }
+diff --git a/SYS/packages/apps/WallpaperPicker2/src/com/android/wallpaper/picker/customization/ui/CustomizationPickerActivity.kt b/SYS/packages/apps/WallpaperPicker2/src/com/android/wallpaper/picker/customization/ui/CustomizationPickerActivity.kt
+index 8a2a51f20b3..9bb7dd665d5 100644
+--- a/SYS/packages/apps/WallpaperPicker2/src/com/android/wallpaper/picker/customization/ui/CustomizationPickerActivity.kt
++++ b/SYS/packages/apps/WallpaperPicker2/src/com/android/wallpaper/picker/customization/ui/CustomizationPickerActivity.kt
+@@ -133,6 +133,7 @@ class CustomizationPickerActivity :
+ 
+         setContentView(R.layout.activity_cusomization_picker2)
+         WindowCompat.setDecorFitsSystemWindows(window, ActivityUtils.isSUWMode(this))
++        updateNavigationBarColor()
+ 
+         ColorUpdateBinder.bind(
+             setColor = { color ->
+@@ -214,6 +215,7 @@ class CustomizationPickerActivity :
+             val isScreenSizeChange = diff and ActivityInfo.CONFIG_SCREEN_SIZE != 0
+ 
+             if (isUiModeChange) {
++                updateNavigationBarColor()
+                 colorUpdateViewModel.updateDarkModeAndColors()
+             } else if (isAssetsPathsChange) {
+                 colorUpdateViewModel.updateColors()
+@@ -244,6 +246,32 @@ class CustomizationPickerActivity :
+         configuration?.setTo(newConfig)
+     }
+ 
++    private fun updateNavigationBarColor() {
++        val attributes = obtainStyledAttributes(intArrayOf(android.R.attr.navigationBarColor))
++        val themeColor = attributes.getColor(0, android.graphics.Color.TRANSPARENT)
++        attributes.recycle()
++        val isNightMode =
++            resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
++                Configuration.UI_MODE_NIGHT_YES
++        val color =
++            if (android.graphics.Color.alpha(themeColor) != 0) {
++                themeColor
++            } else if (isNightMode) {
++                android.graphics.Color.BLACK
++            } else {
++                android.graphics.Color.WHITE
++            }
++        window.navigationBarColor = color
++        window.insetsController?.setSystemBarsAppearance(
++            if (android.graphics.Color.luminance(color) > 0.5f) {
++                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
++            } else {
++                0
++            },
++            android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
++        )
++    }
++
+     override fun onActivityResult(
+         requestCode: Int,
+         resultCode: Int,
+-- 
+2.46.0
+
